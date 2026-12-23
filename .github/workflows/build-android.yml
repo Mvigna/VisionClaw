@@ -19,28 +19,17 @@ jobs:
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Verify Meta SDK package access
-        env:
-          META_TOKEN: ${{ secrets.META_SDK_TOKEN }}
+      - name: Verify Meta SDK on Maven Central
         run: |
-          test -n "$META_TOKEN" || { echo "::error::META_SDK_TOKEN is missing"; exit 1; }
           for module in core camera mockdevice; do
-            url="https://maven.pkg.github.com/facebook/meta-wearables-dat-android/com/meta/wearable/mwdat-$module/0.4.0/mwdat-$module-0.4.0.pom"
-            status=$(curl -sS -L -o /dev/null -w '%{http_code}' -u "$GITHUB_ACTOR:$META_TOKEN" "$url")
-            echo "Meta SDK $module: HTTP $status"
-            if [ "$status" != 200 ]; then
-              echo "::error::Meta SDK package access failed (HTTP $status). Check token permissions and package version."
-              exit 1
-            fi
+            curl --fail --silent --show-error --retry 2 -o /dev/null "https://repo.maven.apache.org/maven2/com/meta/wearable/mwdat-$module/1.2.0/mwdat-$module-1.2.0.pom"
+            echo "Meta SDK $module available"
           done
       - name: Build debug APK
         working-directory: samples/CameraAccessAndroid
-        env:
-          GITHUB_TOKEN: ${{ secrets.META_SDK_TOKEN }}
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
-          sed -i 's/username = ""/username = System.getenv("GITHUB_ACTOR") ?: ""/' settings.gradle.kts
           bash ./gradlew -Dorg.gradle.java.home="$JAVA_HOME" assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
