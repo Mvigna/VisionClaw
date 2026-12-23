@@ -54,3 +54,5 @@ jobs:
           retention-days: 7
 
 # Startup diagnostics validation
+
+# Validate lazy SDK initialization
