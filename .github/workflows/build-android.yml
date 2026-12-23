@@ -56,3 +56,5 @@ jobs:
 # Startup diagnostics validation
 
 # Validate lazy SDK initialization
+
+# Build EDITH private authentication diagnostic
