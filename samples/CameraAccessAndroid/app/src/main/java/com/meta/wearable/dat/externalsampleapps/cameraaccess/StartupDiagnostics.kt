@@ -44,6 +44,49 @@ class DiagnosticLauncher : Activity() {
             text = "Launch VisionClaw"
             setOnClickListener { startActivity(Intent(this@DiagnosticLauncher, MainActivity::class.java)); finish() }
         })
+        val email = android.widget.EditText(this).apply { hint = "EDITH email"; inputType = 33 }
+        val password = android.widget.EditText(this).apply { hint = "Password"; inputType = 129 }
+        val status = TextView(this).apply { text = "Private EDITH backend connection test" }
+        layout.addView(email)
+        layout.addView(password)
+        layout.addView(android.widget.Button(this).apply {
+            text = "Connect EDITH"
+            setOnClickListener {
+                val e = email.text.toString().trim()
+                val p = password.text.toString()
+                isEnabled = false
+                status.text = "Connecting..."
+                Thread {
+                    try {
+                        val base = "https://isntmacnfopdrfdsbdyy.supabase.co"
+                        val key = "sb_publishable_tIEBBegrGZOLY2QB9zcIsQ_ZYWVpkSj"
+                        fun post(path: String, body: String, token: String?): org.json.JSONObject {
+                            val c = java.net.URL(base + path).openConnection() as java.net.HttpURLConnection
+                            try {
+                                c.requestMethod = "POST"
+                                c.connectTimeout = 15000
+                                c.readTimeout = 20000
+                                c.doOutput = true
+                                c.setRequestProperty("apikey", key)
+                                c.setRequestProperty("Content-Type", "application/json")
+                                if (token != null) c.setRequestProperty("Authorization", "Bearer " + token)
+                                c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                                val http = c.responseCode
+                                if (http !in 200..299) throw IllegalStateException("Connection failed (HTTP " + http + ")")
+                                return org.json.JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                            } finally { c.disconnect() }
+                        }
+                        val login = post("/auth/v1/token?grant_type=password", org.json.JSONObject().put("email", e).put("password", p).toString(), null)
+                        val token = login.getString("access_token")
+                        post("/functions/v1/edith-realtime", "{}", token)
+                        runOnUiThread { password.text.clear(); status.text = "EDITH authentication and AI session verified. Voice transport is not connected yet."; isEnabled = true }
+                    } catch (error: Exception) {
+                        runOnUiThread { status.text = error.message ?: "Connection failed"; isEnabled = true }
+                    }
+                }.start()
+            }
+        })
+        layout.addView(status)
         layout.addView(ScrollView(this).apply { addView(label) })
         setContentView(layout)
     }
