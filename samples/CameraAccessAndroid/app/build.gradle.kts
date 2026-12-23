@@ -14,7 +14,7 @@ plugins {
 
 android {
   namespace = "com.meta.wearable.dat.externalsampleapps.cameraaccess"
-  compileSdk = 35
+  compileSdk = 36
 
   buildFeatures { buildConfig = true }
 
