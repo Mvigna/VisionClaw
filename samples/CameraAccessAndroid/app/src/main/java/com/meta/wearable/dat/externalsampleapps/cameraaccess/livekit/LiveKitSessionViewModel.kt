@@ -16,10 +16,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.viewModelScope
-import com.meta.wearable.dat.camera.StreamSession
-import com.meta.wearable.dat.camera.startStreamSession
+import com.meta.wearable.dat.externalsampleapps.cameraaccess.wearables.DatCameraSession
 import com.meta.wearable.dat.camera.types.StreamConfiguration
-import com.meta.wearable.dat.camera.types.StreamSessionState
+import com.meta.wearable.dat.camera.types.StreamState
 import com.meta.wearable.dat.camera.types.VideoQuality
 import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
@@ -205,7 +204,7 @@ class LiveKitSessionViewModel(
     // MARK: Glasses feed (DAT stream -> LiveKit bridge)
 
     private val glassesSelector: DeviceSelector = AutoDeviceSelector()
-    private var glassesSession: StreamSession? = null
+    private var glassesSession: DatCameraSession? = null
     private val glassesFeedJobs = mutableListOf<Job>()
 
     // Wi-Fi Direct link negotiation between phone and glasses is flaky in
@@ -728,8 +727,7 @@ class LiveKitSessionViewModel(
         if (glassesSession != null) return
         WearablesInit.ensure(getApplication())
         StreamingService.start(getApplication())
-        val session = Wearables.startStreamSession(
-            getApplication(),
+        val session = DatCameraSession(
             glassesSelector,
             // Match iOS. Only 2, 7, 15, 24 and 30 are legal frame rates; anything
             // else is snapped to a rung, so the 3 previously requested here was
@@ -738,7 +736,8 @@ class LiveKitSessionViewModel(
             // documented ladder, which lowers resolution BEFORE frame rate, so
             // the risk is losing the 504x896 tier. Drop back down if the source
             // reports 360x640 or background CPU becomes a problem.
-            StreamConfiguration(videoQuality = VideoQuality.HIGH, 15),
+            StreamConfiguration(videoQuality = VideoQuality.HIGH, frameRate = 15),
+                viewModelScope,
         )
         glassesSession = session
         // Conversion is a plain memcpy but runs per frame; keep it off main.
@@ -758,7 +757,7 @@ class LiveKitSessionViewModel(
         glassesFeedJobs += viewModelScope.launch {
             session.state.collect { sessionState ->
                 Log.i(TAG, "glasses session state: $sessionState")
-                val streaming = sessionState == StreamSessionState.STREAMING
+                val streaming = sessionState == StreamState.STREAMING
                 _uiState.update {
                     it.copy(
                         glassesStreaming = streaming,
