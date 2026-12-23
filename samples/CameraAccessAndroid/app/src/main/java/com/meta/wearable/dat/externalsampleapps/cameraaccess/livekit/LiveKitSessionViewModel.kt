@@ -203,7 +203,7 @@ class LiveKitSessionViewModel(
 
     // MARK: Glasses feed (DAT stream -> LiveKit bridge)
 
-    private val glassesSelector: DeviceSelector = AutoDeviceSelector()
+    private val glassesSelector: DeviceSelector by lazy { WearablesInit.ensure(getApplication()); AutoDeviceSelector() }
     private var glassesSession: DatCameraSession? = null
     private val glassesFeedJobs = mutableListOf<Job>()
 
