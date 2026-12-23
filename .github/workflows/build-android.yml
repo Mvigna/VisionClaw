@@ -52,3 +52,5 @@ jobs:
           path: samples/CameraAccessAndroid/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
+
+# Startup diagnostics validation
