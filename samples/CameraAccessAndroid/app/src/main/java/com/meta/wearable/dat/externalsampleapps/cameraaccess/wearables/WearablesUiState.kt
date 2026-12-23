@@ -33,7 +33,7 @@ sealed class GlassesIssue {
 }
 
 data class WearablesUiState(
-    val registrationState: RegistrationState = RegistrationState.valueOf("UNREGISTERED")(),
+    val registrationState: RegistrationState = RegistrationState.values().first { it.name != "REGISTERED" },
     val devices: ImmutableList<DeviceIdentifier> = persistentListOf(),
     val recentError: String? = null,
     val isStreaming: Boolean = false,
